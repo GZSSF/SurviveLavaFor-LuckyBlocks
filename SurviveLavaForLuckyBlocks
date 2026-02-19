@@ -1,0 +1,524 @@
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Lighting = game:GetService("Lighting")
+
+pcall(function()
+    CoreGui:FindFirstChild("GZSSF_SPLASH"):Destroy()
+end)
+
+-- BLUR
+local blur = Instance.new("BlurEffect", Lighting)
+blur.Size = 0
+TweenService:Create(blur, TweenInfo.new(0.5), {Size = 18}):Play()
+
+-- GUI
+local gui = Instance.new("ScreenGui", CoreGui)
+gui.Name = "GZSSF_SPLASH"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+
+local bg = Instance.new("Frame", gui)
+bg.Size = UDim2.new(1,0,1,0)
+bg.BackgroundColor3 = Color3.fromRGB(5,6,10)
+
+-- LIGHTNING LAYER (FONDO)
+local lightningLayer = Instance.new("Frame", bg)
+lightningLayer.Size = UDim2.new(1,0,1,0)
+lightningLayer.BackgroundTransparency = 1
+lightningLayer.ZIndex = 1
+
+-- Rayos: zigzag sólido que caen hasta abajo
+local function spawnLightning()
+    local segments = math.random(8,11)
+    local x = math.random(15,85)/100
+    local y = -0.25
+    local lastX = x
+
+    for _ = 1, segments do
+        local segHeight = math.random(60,90)
+        local seg = Instance.new("Frame", lightningLayer)
+        seg.AnchorPoint = Vector2.new(0.5,0)
+        seg.Position = UDim2.new(lastX,0,y,0)
+        seg.Size = UDim2.new(0,4,0,segHeight)
+        seg.Rotation = math.random(-20,20)
+        seg.BackgroundColor3 = Color3.fromRGB(120,240,255) -- celeste sólido
+        seg.BorderSizePixel = 0
+        seg.ZIndex = 1
+
+        local glow = Instance.new("UIStroke", seg)
+        glow.Thickness = 3
+        glow.Color = Color3.fromRGB(120,255,255)
+        glow.Transparency = 0
+
+        local offset = math.random(-25,25)/1000
+        lastX += offset
+        y += segHeight / math.max(1, (game:GetService("Workspace").CurrentCamera and game:GetService("Workspace").CurrentCamera.ViewportSize.Y) or 720)
+
+        -- Desvanece después
+        TweenService:Create(seg, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+        task.delay(0.3, function() if seg and seg.Parent then seg:Destroy() end end)
+    end
+end
+
+-- TITULOS
+local title = Instance.new("TextLabel", bg)
+title.Size = UDim2.new(0,400,0,70)
+title.Position = UDim2.new(0.5,-200,0.42,-60)
+title.BackgroundTransparency = 1
+title.Text = "GZSSF"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 54
+title.TextColor3 = Color3.fromRGB(200,255,255)
+title.ZIndex = 2
+
+local sub = Instance.new("TextLabel", bg)
+sub.Size = UDim2.new(0,400,0,30)
+sub.Position = UDim2.new(0.5,-200,0.42,5)
+sub.BackgroundTransparency = 1
+sub.Text = "scripts"
+sub.Font = Enum.Font.Gotham
+sub.TextSize = 18
+sub.TextColor3 = Color3.fromRGB(160,220,220)
+sub.ZIndex = 2
+
+-- FLOAT ANIMATION PARA TEXTOS
+task.spawn(function()
+    while title.Parent do
+        TweenService:Create(title, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = title.Position + UDim2.new(0,0,0,-8)}):Play()
+        TweenService:Create(sub, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = sub.Position + UDim2.new(0,0,0,-8)}):Play()
+        task.wait(2)
+        TweenService:Create(title, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = title.Position + UDim2.new(0,0,0,8)}):Play()
+        TweenService:Create(sub, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = sub.Position + UDim2.new(0,0,0,8)}):Play()
+        task.wait(2)
+    end
+end)
+
+-- LOADING BAR (ABAJO)
+local barBG = Instance.new("Frame", bg)
+barBG.Size = UDim2.new(0,460,0,12)
+barBG.Position = UDim2.new(0.5,-230,0.72,0)
+barBG.BackgroundColor3 = Color3.fromRGB(30,40,50)
+barBG.BorderSizePixel = 0
+barBG.ZIndex = 2
+barBG.ClipsDescendants = true -- <<< muy importante: evita que la linea se "escape"
+Instance.new("UICorner", barBG)
+
+-- BARRA DE LLENADO REAL (progreso)
+local barFill = Instance.new("Frame", barBG)
+barFill.Size = UDim2.new(0,0,1,0)
+barFill.BackgroundColor3 = Color3.fromRGB(55,95,140)
+barFill.BorderSizePixel = 0
+Instance.new("UICorner", barFill)
+
+-- SHIMMER LINE (SIEMPRE DENTRO DE barBG)
+local shimmer = Instance.new("Frame", barBG)
+shimmer.Size = UDim2.new(0.25,0,1,0) -- 25% del ancho de la barra
+shimmer.Position = UDim2.new(-0.25,0,0,0)
+shimmer.BackgroundColor3 = Color3.fromRGB(150,255,255)
+shimmer.BorderSizePixel = 0
+Instance.new("UICorner", shimmer)
+shimmer.ZIndex = 3
+
+-- Texto porcentaje
+local percent = Instance.new("TextLabel", bg)
+percent.Size = UDim2.new(0,200,0,20)
+percent.Position = UDim2.new(0.5,-100,0.76,0)
+percent.BackgroundTransparency = 1
+percent.Text = "0%"
+percent.Font = Enum.Font.Gotham
+percent.TextSize = 14
+percent.TextColor3 = Color3.fromRGB(150,150,200)
+percent.ZIndex = 2
+
+-- SKIP BUTTON (ABAJO DERECHA)
+local skip = Instance.new("TextButton", bg)
+skip.Size = UDim2.new(0,90,0,32)
+skip.Position = UDim2.new(1,-110,1,-50)
+skip.Text = "SKIP"
+skip.Font = Enum.Font.GothamBold
+skip.TextSize = 14
+skip.TextColor3 = Color3.new(1,1,1)
+skip.BackgroundColor3 = Color3.fromRGB(60,60,60)
+skip.BorderSizePixel = 0
+skip.ZIndex = 4
+Instance.new("UICorner", skip)
+
+local closed = false
+local function closeSplash()
+    if closed then return end
+    closed = true
+    -- fade blur y GUI
+    TweenService:Create(blur, TweenInfo.new(0.35), {Size = 0}):Play()
+    -- fade gui elements (rápido)
+    for _, v in pairs(bg:GetDescendants()) do
+        if v:IsA("TextLabel") or v:IsA("TextButton") then
+            pcall(function() TweenService:Create(v, TweenInfo.new(0.25), {TextTransparency = 1}):Play() end)
+        elseif v:IsA("Frame") then
+            pcall(function() TweenService:Create(v, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play() end)
+        end
+    end
+    task.wait(0.36)
+    if blur and blur.Parent then blur:Destroy() end
+    if gui and gui.Parent then gui:Destroy() end
+end
+
+skip.MouseButton1Click:Connect(closeSplash)
+
+-- ANIMACION DEL SHIMMER (dentro de la barra; no puede escaparse por ClipsDescendants)
+local shimmerTweenTime = 1.1
+local shimmerTweenInfo = TweenInfo.new(shimmerTweenTime, Enum.EasingStyle.Linear)
+
+local shimmerLoop = task.spawn(function()
+    while shimmer.Parent and not closed do
+        -- from left outside to right outside of barBG's coordinates, but clipped by barBG
+        shimmer.Position = UDim2.new(-shimmer.Size.X.Scale, 0, 0, 0)
+        local targetPos = UDim2.new(1, 0, 0, 0)
+        local tw = TweenService:Create(shimmer, shimmerTweenInfo, {Position = targetPos})
+        tw:Play()
+        local ok, err = pcall(function() tw.Completed:Wait() end)
+        if not ok then break end
+        task.wait(0.05)
+    end
+end)
+
+-- RAYOS LOOP
+local lightningLoop = task.spawn(function()
+    while gui.Parent and not closed do
+        spawnLightning()
+        task.wait(math.random(12,20)/100) -- 0.12 - 0.20s
+    end
+end)
+
+-- CARGA (simulada): llena la barra y actualiza porcentaje
+for i = 1, 100 do
+    if closed then break end
+    local scale = i / 100
+    barFill.Size = UDim2.new(scale, 0, 1, 0)
+    percent.Text = tostring(i) .. "%"
+    task.wait(0.035)
+end
+
+-- AL FINAL: mini explosiones antes de cerrar
+if not closed then
+    local function miniExplosionAt(xScale)
+        local circ = Instance.new("Frame", bg)
+        circ.AnchorPoint = Vector2.new(0.5, 1)
+        circ.Position = UDim2.new(xScale, 0, 1, -18) -- justo encima del borde inferior
+        circ.Size = UDim2.new(0,12,0,12)
+        circ.BackgroundColor3 = Color3.fromRGB(140,255,255)
+        circ.BorderSizePixel = 0
+        local uic = Instance.new("UICorner", circ)
+        uic.CornerRadius = UDim.new(1,0)
+
+        -- expand & fade
+        TweenService:Create(circ, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0,140,0,140),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(xScale, 0, 1, -70)
+        }):Play()
+
+        task.delay(0.36, function()
+            if circ and circ.Parent then circ:Destroy() end
+        end)
+    end
+
+    -- dispara varias mini explosiones a lo largo de la parte baja (alineadas con la barra)
+    local n = 4
+    for k = 1, n do
+        local x = 0.5 - 230/460 + ( (k-1) * (460/(n-1)) ) / 460 -- mapea 0..460 a 0..1 centrado en la barra
+        x = math.clamp(x, 0.05, 0.95)
+        miniExplosionAt(x)
+        task.wait(0.14)
+    end
+
+    task.wait(0.45)
+end
+
+-- CERRAR SPLASH
+closeSplash()
+
+-- Survive-Lava For Lucky Blocks Script | By GZSSF (Fixed & Updated)
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables de estado
+_G.CurrentSpeed = 16
+_G.CurrentJump = 50
+
+if CoreGui:FindFirstChild("GZSSF_Hub") then CoreGui["GZSSF_Hub"]:Destroy() end
+
+-- --- INTERFAZ BASE ---
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GZSSF_Hub"
+ScreenGui.Parent = CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 280, 0, 500)
+MainFrame.Position = UDim2.new(0.5, -140, 0.5, -250)
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Color3.fromRGB(0, 255, 127)
+UIStroke.Thickness = 1.5
+UIStroke.Parent = MainFrame
+
+-- Títulos
+local Header = Instance.new("TextLabel")
+Header.Text = "By GZSSF"
+Header.Size = UDim2.new(1, 0, 0, 35)
+Header.Font = Enum.Font.GothamBold
+Header.TextColor3 = Color3.fromRGB(0, 255, 127)
+Header.TextSize = 18
+Header.BackgroundTransparency = 1
+Header.Parent = MainFrame
+
+local SubHeader = Instance.new("TextLabel")
+SubHeader.Text = "Survive-Lava For Lucky Blocks"
+SubHeader.Size = UDim2.new(1, 0, 0, 20)
+SubHeader.Position = UDim2.new(0, 0, 0, 30)
+SubHeader.Font = Enum.Font.GothamMedium
+SubHeader.TextColor3 = Color3.fromRGB(200, 200, 200)
+SubHeader.TextSize = 10
+SubHeader.BackgroundTransparency = 1
+SubHeader.Parent = MainFrame
+
+-- Contenedor con Scroll
+local Container = Instance.new("ScrollingFrame")
+Container.Name = "Container"
+Container.Size = UDim2.new(1, -15, 1, -70)
+Container.Position = UDim2.new(0, 7, 0, 60)
+Container.BackgroundTransparency = 1
+Container.BorderSizePixel = 0
+Container.ScrollBarThickness = 3
+Container.CanvasSize = UDim2.new(0, 0, 2.3, 0)
+Container.Parent = MainFrame
+
+local Layout = Instance.new("UIListLayout")
+Layout.Parent = Container
+Layout.SortOrder = Enum.SortOrder.LayoutOrder
+Layout.Padding = UDim.new(0, 8)
+
+-- --- LÓGICA DE PERSISTENCIA ---
+local function ApplyStats()
+    local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local Humanoid = Character:WaitForChild("Humanoid")
+    Humanoid.WalkSpeed = _G.CurrentSpeed
+    Humanoid.JumpPower = _G.CurrentJump
+    Humanoid.UseJumpPower = true
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+    wait(0.5)
+    ApplyStats()
+end)
+
+-- --- FUNCIÓN: BOTÓN ---
+local function CreateButton(text, color, height, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Text = text
+    Btn.Size = UDim2.new(0.95, 0, 0, height or 32)
+    Btn.BackgroundColor3 = color
+    Btn.TextColor3 = Color3.new(1, 1, 1)
+    Btn.Font = Enum.Font.GothamBold
+    Btn.TextSize = 12
+    Btn.Parent = Container
+    Instance.new("UICorner").Parent = Btn
+    Btn.MouseButton1Click:Connect(callback)
+    return Btn
+end
+
+-- --- BOTÓN SER VIP (ÍNDICES CORRECTOS + 1 CLIC) ---
+local vipActive = false
+local VipBtn = CreateButton("Ser Vip", Color3.fromRGB(150, 30, 30), 32, function()
+    if not vipActive then
+        vipActive = true
+        local Z = game:GetService("Workspace").Zones
+        
+        -- Tus índices exactos recuperados
+        pcall(function() Z["1"].Deco:GetChildren()[14]:Destroy() end)
+        pcall(function() Z["2"].Deco:GetChildren()[15]:Destroy() end)
+        pcall(function() Z["3"].Deco:GetChildren()[17]:Destroy() end)
+        pcall(function() Z["4"].Deco:GetChildren()[15]:Destroy() end)
+        pcall(function() Z["5"].Deco:GetChildren()[8]:Destroy() end)
+        pcall(function() Z["6"].Deco:GetChildren()[10]:Destroy() end)
+        pcall(function() Z["7"].Deco:GetChildren()[9]:Destroy() end)
+        pcall(function() Z["8"].Deco:GetChildren()[9]:Destroy() end)
+
+        VipBtn.Text = "VIP ACTIVADO"
+        VipBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        VipBtn.AutoButtonColor = false
+    end
+end)
+
+-- --- BOTÓN TP INICIO ---
+CreateButton("TP Inicio", Color3.fromRGB(0, 120, 255), 45, function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local startSpawn = game:GetService("Workspace"):FindFirstChild("MapStarterSpawn")
+        if startSpawn then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = startSpawn.CFrame
+        end
+    end
+end)
+
+-- --- TELEPORTS ---
+local TPLabel = Instance.new("TextLabel")
+TPLabel.Text = "--- ZONES ---"
+TPLabel.Size = UDim2.new(0.95, 0, 0, 20)
+TPLabel.Font = Enum.Font.GothamBold
+TPLabel.TextColor3 = Color3.fromRGB(100, 100, 100)
+TPLabel.BackgroundTransparency = 1
+TPLabel.Parent = Container
+
+local ZS = game:GetService("Workspace").Zones
+local tpData = {
+    {"Comun", ZS["1"].AreaPart}, {"Rare", ZS["2"].AreaPart}, {"Epic", ZS["3"].AreaPart},
+    {"Legendary", ZS["4"].AreaPart}, {"Mythical", ZS["5"].AreaPart},
+    {"Secret", ZS["6"].AreaPart, CFrame.new(10, 0, 0)},
+    {"Divine", ZS["7"].AreaPart}, {"Godly", ZS["8"].AreaPart}
+}
+
+for _, data in pairs(tpData) do
+    CreateButton(data[1], Color3.fromRGB(30, 30, 30), 32, function()
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = data[2].CFrame * (data[3] or CFrame.new(0,0,0))
+        end
+    end)
+end
+
+-- --- SLIDERS ---
+local function CreateAdvancedSlider(name, min, max, default, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(0.95, 0, 0, 55)
+    Frame.BackgroundTransparency = 1
+    Frame.Parent = Container
+
+    local Input = Instance.new("TextBox")
+    Input.Size = UDim2.new(0.25, 0, 0, 18)
+    Input.Position = UDim2.new(0.7, 0, 0, 0)
+    Input.Text = tostring(default)
+    Input.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    Input.TextColor3 = Color3.fromRGB(0, 255, 127)
+    Input.Parent = Frame
+    Instance.new("UICorner").Parent = Input
+
+    local Line = Instance.new("Frame")
+    Line.Size = UDim2.new(1, 0, 0, 3)
+    Line.Position = UDim2.new(0, 0, 0.75, 0)
+    Line.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    Line.Parent = Frame
+
+    local Dot = Instance.new("ImageButton")
+    Dot.Size = UDim2.new(0, 14, 0, 14)
+    Dot.AnchorPoint = Vector2.new(0.5, 0.5)
+    Dot.Position = UDim2.new((default - min) / (max - min), 0, 0.5, 0)
+    Dot.BackgroundColor3 = Color3.fromRGB(0, 255, 127)
+    Dot.Parent = Line
+    Instance.new("UICorner").Parent = Dot
+
+    local dragging = false
+    local function update(val)
+        local cleanVal = math.clamp(val, min, max)
+        Input.Text = tostring(cleanVal)
+        Dot.Position = UDim2.new((cleanVal - min) / (max - min), 0, 0.5, 0)
+        callback(cleanVal)
+    end
+
+    Dot.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true end end)
+    UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end end)
+    RunService.RenderStepped:Connect(function()
+        if dragging then
+            local pct = math.clamp((UserInputService:GetMouseLocation().X - Line.AbsolutePosition.X) / Line.AbsoluteSize.X, 0, 1)
+            update(math.floor(min + (max - min) * pct))
+        end
+    end)
+end
+
+CreateAdvancedSlider("Speed (Max 500)", 16, 500, 16, function(v)
+    _G.CurrentSpeed = v
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = v
+    end
+end)
+
+CreateAdvancedSlider("Jump (Max 1000)", 50, 1000, 50, function(v)
+    _G.CurrentJump = v
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.UseJumpPower = true
+        LocalPlayer.Character.Humanoid.JumpPower = v
+    end
+end)
+
+-- --- BOTÓN: OBTENER TP MOUSE (1 CLIC) ---
+local tpToolActive = false
+local TpToolBtn = CreateButton("Obtener TP Mouse", Color3.fromRGB(100, 40, 200), 32, function()
+    if not tpToolActive then
+        tpToolActive = true
+        local tool = Instance.new("Tool")
+        tool.Name = "TP Tool"
+        tool.RequiresHandle = false
+        tool.Parent = LocalPlayer:WaitForChild("Backpack")
+
+        local function equipTool()
+            local mouse = LocalPlayer:GetMouse()
+            tool.Activated:Connect(function()
+                if mouse.Hit and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(mouse.Hit.Position + Vector3.new(0, 3, 0))
+                end
+            end)
+        end
+        
+        equipTool()
+        LocalPlayer.CharacterAdded:Connect(function()
+            task.wait(0.3)
+            tool.Parent = LocalPlayer.Backpack
+        end)
+
+        TpToolBtn.Text = "TP TOOL OBTENIDO"
+        TpToolBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end)
+
+-- --- CONTROLES SUPERIORES ---
+local function CreateControlBtn(text, pos, color, callback)
+    local b = Instance.new("TextButton")
+    b.Text = text
+    b.Size = UDim2.new(0, 25, 0, 25)
+    b.Position = pos
+    b.BackgroundColor3 = color
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Parent = MainFrame
+    Instance.new("UICorner").Parent = b
+    b.MouseButton1Click:Connect(callback)
+end
+
+CreateControlBtn("X", UDim2.new(1, -30, 0, 5), Color3.fromRGB(150, 0, 0), function() ScreenGui:Destroy() end)
+local minimized = false
+CreateControlBtn("-", UDim2.new(1, -60, 0, 5), Color3.fromRGB(40, 40, 40), function()
+    minimized = not minimized
+    Container.Visible = not minimized
+    MainFrame:TweenSize(minimized and UDim2.new(0, 280, 0, 60) or UDim2.new(0, 280, 0, 500), "Out", "Quart", 0.3, true)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if not gpe and input.KeyCode == Enum.KeyCode.LeftControl then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+ApplyStats()
